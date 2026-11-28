@@ -955,6 +955,10 @@ void Crawler::run(const std::string& seedUrl)
 
     std::cout << "Frontier size: "
         << frontier_.frontierSize() << '\n';
+    std::cout << "Frontier domainWaiting size: "
+        << frontier_.delayedSize() << '\n';
+    std::cout << "Frontier robotsWaiting size: "
+        << frontier_.robotsWaitingSize() << '\n';
 
     std::cout << "Domain manager size: "
         << domainManager_.domains_.size() << '\n';

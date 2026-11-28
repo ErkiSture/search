@@ -20,6 +20,7 @@ std::vector<SearchResult> Querier::search(std::string query)
         queryWords.push_back(word);
     }
 
+    // Calculate score for each url
     std::unordered_map<std::string, int> scores;
 
     for (const std::string& word : queryWords) {
@@ -38,46 +39,41 @@ std::vector<SearchResult> Querier::search(std::string query)
         }
     }
 
-    // Build search results
-    //auto start = std::chrono::steady_clock::now();
 
-    //std::vector<SearchResult> results;
-    //for (const auto& [url, score] : scores) {
-    //    auto [title, description] = storage_.loadPageMetadata(url);
 
-    //    results.push_back({
-    //        url,
-    //        score,
-    //        title,
-    //        description
-    //    });
-    //}
 
-    //std::sort(results.begin(), results.end(),
-    //    [](const SearchResult& a, const SearchResult& b) {
-    //        return a.score > b.score;
-    //    });
-    //auto end = std::chrono::steady_clock::now();
-    //std::cout << "Building results and sorting them took: "
-    //    << std::chrono::duration_cast<std::chrono::milliseconds>(
-    //        end - start).count()
-    //    << " ms\n\n";
-
+    // Select top 10 results
     auto start = std::chrono::steady_clock::now();
+    using Result = std::pair<int, std::string>;
 
-    std::vector<std::string> urls;
-    urls.reserve(scores.size());
+    auto cmp = [](const Result& a, const Result& b) {
+        return a.first > b.first;
+        };
+
+    std::priority_queue<Result, std::vector<Result>, decltype(cmp)> heap(cmp);
 
     for (const auto& [url, score] : scores) {
-        urls.push_back(url);
+        heap.emplace(Result(score, url));
+
+        if (heap.size() > 10) {
+            heap.pop();
+        }
     }
 
+    // Extract top results
+    std::vector<std::string> urls;
+    while (!heap.empty()) {
+        urls.push_back(heap.top().second);
+        heap.pop();
+    }
+
+    // Load metadata for only the top 10
     auto metadata = storage_.loadPageMetadataBulk(urls);
 
     std::vector<SearchResult> results;
-    results.reserve(scores.size());
+    results.reserve(urls.size());
 
-    for (const auto& [url, score] : scores) {
+    for (const auto& url : urls) {
         auto it = metadata.find(url);
 
         if (it == metadata.end()) {
@@ -86,12 +82,13 @@ std::vector<SearchResult> Querier::search(std::string query)
 
         results.push_back({
             url,
-            score,
+            scores.at(url),
             it->second.first,
             it->second.second
             });
     }
 
+    // Highest score first
     std::sort(results.begin(), results.end(),
         [](const SearchResult& a, const SearchResult& b) {
             return a.score > b.score;
