@@ -734,10 +734,7 @@ void Crawler::processUrl(
 
     case RequestStatus::RateLimited:
         ++stats.rateLimited;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            scheduleRetry(url, stats);
-        }
+        scheduleRetry(url, stats);
         std::cout << "Ratelimited: " << url << "\n";
         break;
 
